@@ -1,0 +1,195 @@
+// Dukaan ERD in DBML. Paste into https://dbdiagram.io to draw it.
+// Same model as docs/erd.md. Money is whole rupees (int). Days use Pakistan time (UTC+5).
+
+Enum Role {
+  ADMIN
+  SALESPERSON
+}
+
+Enum PaymentMethod {
+  CASH
+  ONLINE
+}
+
+Enum MovementType {
+  OPENING
+  SALE
+  PURCHASE
+  VOID
+  ADJUSTMENT
+}
+
+Table User {
+  id uuid [primary key, note: 'Matches the auth user id if we use Supabase Auth']
+  name text [not null]
+  email text [not null, unique]
+  role Role [not null]
+  isActive boolean [not null, default: true]
+  createdAt timestamptz [not null, default: `now()`]
+
+  Note: 'Staff who log in. Created by an Admin; no public sign-up. No passwords here.'
+}
+
+Table Product {
+  id uuid [primary key]
+  name text [not null]
+  barcode text [not null, unique, note: 'Text, not a number: keeps leading zeros and letters']
+  quantity int [not null, default: 0, note: 'CHECK (quantity >= 0). Equals the sum of its stock movements']
+  wholesalePrice int [not null, note: 'Whole rupees, CHECK (>= 0)']
+  retailPrice int [not null, note: 'Whole rupees, CHECK (>= 0)']
+  isActive boolean [not null, default: true, note: 'Deactivated, never deleted']
+  createdAt timestamptz [not null, default: `now()`]
+  updatedAt timestamptz [not null, default: `now()`]
+
+  Note: 'Margin = retailPrice - wholesalePrice, calculated, not stored'
+}
+
+Table Sale {
+  id uuid [primary key]
+  createdAt timestamptz [not null, default: `now()`]
+  paymentMethod PaymentMethod [not null]
+  total int [not null, note: 'Sum of quantity x unitPrice']
+  userId uuid [not null, note: 'Who made the sale']
+  voidedAt timestamptz
+  voidReason text
+  voidedById uuid [note: 'Admin who voided it']
+
+  indexes {
+    createdAt
+  }
+
+  Note: 'Never deleted, only voided. voidedAt, voidReason and voidedById are all set or all null.'
+}
+
+Table SaleItem {
+  id uuid [primary key]
+  saleId uuid [not null]
+  productId uuid [not null]
+  quantity int [not null, note: 'CHECK (quantity > 0)']
+  unitPrice int [not null, note: 'Retail price at time of sale']
+  unitCost int [not null, note: 'Wholesale price at time of sale']
+
+  indexes {
+    saleId
+    productId
+  }
+}
+
+Table Vendor {
+  id uuid [primary key]
+  name text [not null]
+  phone text
+  notes text
+  createdAt timestamptz [not null, default: `now()`]
+}
+
+Table Purchase {
+  id uuid [primary key]
+  vendorId uuid [not null]
+  "date" date [not null, note: 'Business date, Pakistan time']
+  paymentMethod PaymentMethod [not null]
+  total int [not null, note: 'Sum of quantity x unitCost']
+  userId uuid [not null, note: 'Who recorded it']
+  createdAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    "date"
+    vendorId
+  }
+}
+
+Table PurchaseItem {
+  id uuid [primary key]
+  purchaseId uuid [not null]
+  productId uuid [not null]
+  quantity int [not null, note: 'CHECK (quantity > 0)']
+  unitCost int [not null]
+
+  indexes {
+    purchaseId
+    productId
+  }
+}
+
+Table StockMovement {
+  id uuid [primary key]
+  productId uuid [not null]
+  change int [not null, note: 'Plus or minus; 0 only for OPENING']
+  type MovementType [not null]
+  saleId uuid [note: 'Set for SALE and VOID']
+  purchaseId uuid [note: 'Set for PURCHASE']
+  reason text [note: 'Required for VOID and ADJUSTMENT']
+  userId uuid [not null]
+  createdAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    (productId, createdAt)
+  }
+
+  Note: 'One row per change to a product quantity'
+}
+
+Table ExpenseCategory {
+  id uuid [primary key]
+  name text [not null, unique]
+  isActive boolean [not null, default: true]
+}
+
+Table Expense {
+  id uuid [primary key]
+  "date" date [not null, note: 'Business date, Pakistan time']
+  categoryId uuid [not null]
+  amount int [not null, note: 'Whole rupees, CHECK (amount > 0)']
+  paymentMethod PaymentMethod [not null]
+  note text
+  userId uuid [not null]
+  createdAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    "date"
+    categoryId
+  }
+}
+
+Table CashCheck {
+  id uuid [primary key]
+  "date" date [not null, unique, note: 'One check per day']
+  countedCash int [not null]
+  countedOnline int
+  expectedCash int [not null, note: 'Snapshot at time of check']
+  expectedOnline int [not null, note: 'Snapshot at time of check']
+  userId uuid [not null]
+  createdAt timestamptz [not null, default: `now()`]
+}
+
+Table ShopSettings {
+  id int [primary key, note: 'Always 1, CHECK (id = 1)']
+  openingDate date [not null, note: 'Go-live day']
+  openingCash int [not null]
+  openingOnline int [not null]
+  lowStockThreshold int [not null]
+  updatedAt timestamptz [not null, default: `now()`]
+
+  Note: 'Single row'
+}
+
+// Relationships (many-to-one)
+Ref: Sale.userId > User.id
+Ref: Sale.voidedById > User.id
+Ref: Purchase.userId > User.id
+Ref: Expense.userId > User.id
+Ref: StockMovement.userId > User.id
+Ref: CashCheck.userId > User.id
+
+Ref: SaleItem.saleId > Sale.id
+Ref: SaleItem.productId > Product.id
+
+Ref: Purchase.vendorId > Vendor.id
+Ref: PurchaseItem.purchaseId > Purchase.id
+Ref: PurchaseItem.productId > Product.id
+
+Ref: StockMovement.productId > Product.id
+Ref: StockMovement.saleId > Sale.id
+Ref: StockMovement.purchaseId > Purchase.id
+
+Ref: Expense.categoryId > ExpenseCategory.id
