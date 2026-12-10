@@ -1,17 +1,21 @@
-// Database client stub.
-//
-// Once Prisma is set up (`npm i prisma @prisma/client`, `npx prisma init`,
-// DATABASE_URL pointing at Supabase), replace this file with a single shared
-// PrismaClient instance, e.g.:
-//
-//   import { PrismaClient } from "@prisma/client";
-//
-//   const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-//   export const db = globalForPrisma.prisma ?? new PrismaClient();
-//   if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
-//
-// (The global cache stops dev hot-reload from opening a new connection pool on every change.)
-//
-// Only repositories in server/repositories/ should import `db`.
+import { PrismaPg } from "@prisma/adapter-pg";
 
-export const db = null;
+import { PrismaClient } from "@/generated/prisma/client";
+
+// The one Prisma client for the app. Only server/repositories/ may import `db`.
+// DATABASE_URL is Supabase's transaction pooler (port 6543); see .env.example.
+const createClient = () =>
+  new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+
+// Reuse one client across dev hot reloads, so each reload doesn't open a new connection pool.
+const globalForPrisma = globalThis as unknown as {
+  prisma?: ReturnType<typeof createClient>;
+};
+
+export const db = globalForPrisma.prisma ?? createClient();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = db;
+}

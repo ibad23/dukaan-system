@@ -19,6 +19,10 @@ Supabase Postgres. Auth: not chosen yet. Package manager: **npm**.
 | `npm run format` / `npm run format:check` | Prettier                            |
 | `npm run typecheck`                       | `tsc --noEmit`                      |
 | `npm run build`                           | Production build                    |
+| `npm run db:migrate`                      | Create and apply a migration (dev)  |
+| `npm run db:deploy`                       | Apply pending migrations (Supabase) |
+| `npm run db:generate`                     | Regenerate the Prisma client        |
+| `npm run db:studio`                       | Prisma Studio                       |
 
 The pre-commit hook runs ESLint and Prettier on staged files, then `npm run typecheck`.
 Before pushing, run `lint`, `format:check`, `typecheck` and `build`.
@@ -32,7 +36,10 @@ server/
   services/              Business logic        *.service.ts
   repositories/          Data access           *.repository.ts
   db.ts                  The one Prisma client
+prisma/schema.prisma     Database schema (diagram: prisma/erd.png)
 prisma/migrations/       Prisma migrations
+prisma.config.ts         Prisma CLI config (migrations use DIRECT_URL)
+generated/prisma/        Generated Prisma client (gitignored, built on npm install)
 ```
 
 ## Layers
@@ -75,8 +82,24 @@ code on a new schema. Neither may cause errors:
   column in a later release.
 - **Renamed column:** add the new column, write both, read the new one with a fallback to
   the old one, and drop the old one in a later release.
-- Create migrations with `prisma migrate dev`; never edit a migration that has already
-  been applied.
+- Create migrations with `npm run db:migrate -- --create-only --name <name>`, review the SQL,
+  then apply. Never edit a migration that has already been applied.
+
+## Database: Supabase specifics
+
+- **Two connection strings** (see `.env.example`): `DATABASE_URL` is the transaction pooler
+  (port 6543), used by the app; `DIRECT_URL` is the session pooler (port 5432), used by
+  Prisma migrations.
+- **Every new table enables row level security in its migration**
+  (`ALTER TABLE "x" ENABLE ROW LEVEL SECURITY;`). Supabase serves the `public` schema
+  through its Data API; RLS with no policies blocks that, while Prisma (the table owner)
+  is unaffected.
+- **Names are snake_case in the database**: tables plural (`sale_items`), columns
+  `snake_case`. In `schema.prisma`, use `@@map` and `@map`.
+- **Every table has `created_at`, `updated_at` and `deleted_at`.** Rows are soft-deleted;
+  repositories filter `deletedAt: null` on every normal read.
+- **CHECK constraints** are not expressible in `schema.prisma`; add them by hand to the
+  migration SQL. Prisma leaves them alone.
 
 ## Errors shown to users
 

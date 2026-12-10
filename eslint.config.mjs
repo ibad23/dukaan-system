@@ -6,10 +6,13 @@ import simpleImportSort from "eslint-plugin-simple-import-sort";
 import unusedImports from "eslint-plugin-unused-imports";
 
 // Layer boundaries (see AGENTS.md). Each pattern matches both "@/..." and relative imports.
+// The Prisma client (generated/prisma/client) is runtime-restricted; its enums
+// (generated/prisma/enums) are plain values and may be imported anywhere.
 // ESLint replaces (does not merge) a rule's options per file, so every block below
 // lists the full set of patterns that applies to its files.
 const noRuntimePrisma = {
-  regex: "^@prisma/client(/|$)|(^|/)server/db$|^(\\.\\./)+db$",
+  regex:
+    "^@prisma/client(/|$)|(^|/)generated/prisma(/client)?$|(^|/)server/db$|^(\\.\\./)+db$",
   allowTypeImports: true,
   message:
     "Only server/repositories/ may use the database client. Call a repository from a service instead.",
@@ -85,7 +88,13 @@ const eslintConfig = defineConfig([
     rules: restrictImports(noUiInServer),
   },
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "generated/**",
+  ]),
 ]);
 
 export default eslintConfig;
