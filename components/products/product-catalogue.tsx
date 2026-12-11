@@ -7,6 +7,7 @@ import { useBarcodeScanner } from "@/components/scanner/use-barcode-scanner";
 import type { Product } from "@/generated/prisma/client";
 
 import { EditProductDialog } from "./edit-product-dialog";
+import { ManualBarcodeForm } from "./manual-barcode-form";
 import { PRODUCT_ERROR_MESSAGES, SCAN_MESSAGES } from "./products.constants";
 import type {
   ScanBarcodeAction,
@@ -45,7 +46,8 @@ export function ProductCatalogue({
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
   const [isScanPending, startScanTransition] = useTransition();
 
-  const handleScan = (barcode: string) => {
+  /** Scanned and typed barcodes go through the same path. */
+  const submitBarcode = (barcode: string) => {
     startScanTransition(async () => {
       const result = await scanBarcodeAction(barcode);
       startScanTransition(() => {
@@ -79,7 +81,7 @@ export function ProductCatalogue({
   };
 
   const { isReady } = useBarcodeScanner({
-    onScan: handleScan,
+    onScan: submitBarcode,
     isEnabled: editing === null,
   });
 
@@ -95,9 +97,13 @@ export function ProductCatalogue({
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-4">
         <ScannerStatus isReady={isReady} />
+        <ManualBarcodeForm
+          onSubmitBarcode={submitBarcode}
+          isPending={isScanPending}
+        />
         <p aria-live="polite" className="text-sm">
           {isScanPending ? (
-            <span className="text-gray-600">Saving scan…</span>
+            <span className="text-gray-600">Saving…</span>
           ) : (
             feedback && (
               <span className={FEEDBACK_TONE_CLASSES[feedback.tone]}>

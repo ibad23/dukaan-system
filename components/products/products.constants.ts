@@ -12,5 +12,5 @@ export const PRODUCT_ERROR_MESSAGES: Record<ProductActionError, string> = {
 export const SCAN_MESSAGES = {
   created: (barcode: string) => `Added ${barcode}. Fill in its details.`,
   existing: (barcode: string) => `${barcode} is already in the catalogue.`,
-  invalid: "That scan was not a valid barcode. Please scan again.",
+  invalid: "That is not a valid barcode. Please try again.",
 } as const;
