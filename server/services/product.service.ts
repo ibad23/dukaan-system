@@ -78,5 +78,6 @@ function withDefaults(
     wholesalePrice: details.wholesalePrice ?? 0,
     retailPrice: details.retailPrice ?? 0,
     lowStockThreshold: details.lowStockThreshold ?? 0,
+    isActive: details.isActive ?? true,
   };
 }

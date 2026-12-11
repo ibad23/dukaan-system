@@ -40,6 +40,8 @@ const updateProductSchema = z.object({
   retailPrice: blankAsUndefined(wholeNumber(MAX_MONEY)),
   lowStockThreshold: blankAsUndefined(wholeNumber(MAX_THRESHOLD)),
   quantity: blankAsUndefined(wholeNumber(MAX_QUANTITY)),
+  // A checkbox sends "on" when ticked and nothing when not.
+  isActive: z.preprocess((value) => value === "on", z.boolean()),
 });
 
 export async function scanBarcodeAction(

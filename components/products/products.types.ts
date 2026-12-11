@@ -11,7 +11,10 @@ export type ScanBarcodeAction = (
   barcode: string,
 ) => Promise<ProductActionResult<ScanResult>>;
 
-/** Form fields: id, name, quantity, wholesalePrice, retailPrice, lowStockThreshold. */
+/**
+ * Form fields: id, name, quantity, wholesalePrice, retailPrice, lowStockThreshold,
+ * isActive (checkbox).
+ */
 export type UpdateProductAction = (
   formData: FormData,
 ) => Promise<ProductActionResult<Product>>;

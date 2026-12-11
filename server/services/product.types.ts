@@ -14,6 +14,8 @@ export interface ProductDetailsInput {
   wholesalePrice?: number;
   retailPrice?: number;
   lowStockThreshold?: number;
+  /** Inactive products stay in the catalogue but can't be added to new sales. */
+  isActive?: boolean;
 }
 
 export type UpdateProductResult =

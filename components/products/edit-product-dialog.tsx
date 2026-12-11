@@ -116,6 +116,19 @@ export function EditProductDialog({
           />
         </Field>
 
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="isActive"
+            defaultChecked={product.isActive}
+            className="size-4"
+          />
+          <span className="font-medium">Active</span>
+          <span className="text-gray-600">
+            (inactive products can&apos;t be sold)
+          </span>
+        </label>
+
         {error && (
           <p role="alert" className="text-sm text-red-600">
             {PRODUCT_ERROR_MESSAGES[error]}
