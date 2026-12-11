@@ -31,7 +31,8 @@ Before pushing, run `lint`, `format:check`, `typecheck` and `build`.
 
 ```
 app/                     Routing: pages, layouts, API routes (app/api/**/route.ts), Server Actions
-components/              UI components. No backend imports.
+components/              UI components, one folder per feature. No backend imports.
+  scanner/               Barcode scanner hook (keyboard-wedge) and status badge
 server/
   services/              Business logic        *.service.ts
   repositories/          Data access           *.repository.ts
@@ -117,4 +118,7 @@ Show copy from constants. Log the real error on the server.
   (`createOrder({ shopId, items, customerId })`).
 - Server Components by default; add `"use client"` only for interactivity or browser APIs.
 - Validate input at the boundary with Zod.
+- Client components get Server Actions as props from the page; the prop types live in
+  the feature's `components/<feature>/*.types.ts`. Actions return `{ isOk, data | error }`
+  with an error code; the UI maps the code to copy in `*.constants.ts`.
 - Open external links in a new tab with `noopener,noreferrer`.

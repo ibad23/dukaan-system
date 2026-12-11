@@ -1,0 +1,22 @@
+import type { Product } from "@/generated/prisma/client";
+
+export type ScanOutcome = "created" | "existing";
+
+export interface ScanResult {
+  outcome: ScanOutcome;
+  product: Product;
+}
+
+/** Editable product fields. A missing value falls back to its default. */
+export interface ProductDetailsInput {
+  name?: string;
+  wholesalePrice?: number;
+  retailPrice?: number;
+  lowStockThreshold?: number;
+}
+
+export type UpdateProductResult =
+  | { outcome: "updated"; product: Product }
+  | { outcome: "not_found" }
+  /** Opening quantity can't be set once the product has sales or purchases. */
+  | { outcome: "quantity_locked" };
