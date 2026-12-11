@@ -8,6 +8,10 @@ export function findLiveProducts(): Promise<Product[]> {
   });
 }
 
+export function findLiveProductById(id: string): Promise<Product | null> {
+  return db.product.findFirst({ where: { id, deletedAt: null } });
+}
+
 export function findLiveProductByBarcode(
   barcode: string,
 ): Promise<Product | null> {

@@ -10,6 +10,7 @@ export interface ScanResult {
 /** Editable product fields. A missing value falls back to its default. */
 export interface ProductDetailsInput {
   name?: string;
+  quantity?: number;
   wholesalePrice?: number;
   retailPrice?: number;
   lowStockThreshold?: number;
@@ -18,5 +19,5 @@ export interface ProductDetailsInput {
 export type UpdateProductResult =
   | { outcome: "updated"; product: Product }
   | { outcome: "not_found" }
-  /** Opening quantity can't be set once the product has sales or purchases. */
+  /** Quantity can't be changed once the product has sales or purchases. */
   | { outcome: "quantity_locked" };

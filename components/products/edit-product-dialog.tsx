@@ -9,8 +9,6 @@ import type { ProductActionError, UpdateProductAction } from "./products.types";
 
 interface EditProductDialogProps {
   product: Product;
-  /** A just-added product also gets its opening quantity. */
-  isNewProduct: boolean;
   updateProductAction: UpdateProductAction;
   onClose: () => void;
 }
@@ -20,15 +18,19 @@ const blankIfZero = (value: number) => (value === 0 ? "" : value);
 
 export function EditProductDialog({
   product,
-  isNewProduct,
   updateProductAction,
   onClose,
 }: EditProductDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     dialogRef.current?.showModal();
+    nameInputRef.current?.focus();
   }, []);
+
+  /** Fires the dialog's close event, which calls onClose. */
+  const closeDialog = () => dialogRef.current?.close();
 
   const [error, submitAction, isPending] = useActionState<
     ProductActionError | null,
@@ -49,10 +51,34 @@ export function EditProductDialog({
       aria-labelledby="edit-product-title"
       className="m-auto w-full max-w-md rounded-lg p-6 shadow-xl backdrop:bg-black/40"
     >
-      <h2 id="edit-product-title" className="text-lg font-semibold">
-        Product details
-      </h2>
-      <p className="mt-1 font-mono text-sm text-gray-600">{product.barcode}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="edit-product-title" className="text-lg font-semibold">
+            Product details
+          </h2>
+          <p className="mt-1 font-mono text-sm text-gray-600">
+            {product.barcode}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={closeDialog}
+          className="-m-1 rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            className="size-5"
+          >
+            <path d="M5 5l10 10M15 5L5 15" />
+          </svg>
+        </button>
+      </div>
 
       <form action={submitAction} className="mt-4 flex flex-col gap-3">
         <input type="hidden" name="id" value={product.id} />
@@ -60,18 +86,17 @@ export function EditProductDialog({
           <input
             name="name"
             defaultValue={product.name}
+            ref={nameInputRef}
             maxLength={120}
             className="rounded border px-2 py-1.5"
           />
         </Field>
-        {isNewProduct && (
-          <Field label="Opening quantity">
-            <WholeNumberInput
-              name="openingQuantity"
-              defaultValue={blankIfZero(product.quantity)}
-            />
-          </Field>
-        )}
+        <Field label="Opening quantity">
+          <WholeNumberInput
+            name="quantity"
+            defaultValue={blankIfZero(product.quantity)}
+          />
+        </Field>
         <Field label="Wholesale price (Rs)">
           <WholeNumberInput
             name="wholesalePrice"
@@ -100,7 +125,7 @@ export function EditProductDialog({
         <div className="mt-2 flex justify-end gap-2">
           <button
             type="button"
-            onClick={() => dialogRef.current?.close()}
+            onClick={closeDialog}
             className="rounded border px-3 py-1.5 hover:bg-gray-50"
           >
             Cancel

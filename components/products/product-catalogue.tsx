@@ -23,11 +23,6 @@ interface ProductCatalogueProps {
   updateProductAction: UpdateProductAction;
 }
 
-interface EditingProduct {
-  product: Product;
-  isNewProduct: boolean;
-}
-
 const FEEDBACK_TONE_CLASSES: Record<ScanFeedbackTone, string> = {
   success: "text-green-700",
   info: "text-gray-700",
@@ -39,7 +34,7 @@ export function ProductCatalogue({
   scanBarcodeAction,
   updateProductAction,
 }: ProductCatalogueProps) {
-  const [editing, setEditing] = useState<EditingProduct | null>(null);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [highlightedProductId, setHighlightedProductId] = useState<
     string | null
   >(null);
@@ -69,7 +64,7 @@ export function ProductCatalogue({
             tone: "success",
             message: SCAN_MESSAGES.created(barcode),
           });
-          setEditing({ product, isNewProduct: true });
+          setEditingProduct(product);
         } else {
           setFeedback({
             tone: "info",
@@ -82,7 +77,7 @@ export function ProductCatalogue({
 
   const { isReady } = useBarcodeScanner({
     onScan: submitBarcode,
-    isEnabled: editing === null,
+    isEnabled: editingProduct === null,
   });
 
   useEffect(() => {
@@ -95,8 +90,12 @@ export function ProductCatalogue({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Products</h1>
         <ScannerStatus isReady={isReady} />
+      </header>
+
+      <div className="flex flex-wrap items-center gap-4">
         <ManualBarcodeForm
           onSubmitBarcode={submitBarcode}
           isPending={isScanPending}
@@ -117,16 +116,15 @@ export function ProductCatalogue({
       <ProductsTable
         products={products}
         highlightedProductId={highlightedProductId}
-        onEdit={(product) => setEditing({ product, isNewProduct: false })}
+        onEdit={setEditingProduct}
       />
 
-      {editing && (
+      {editingProduct && (
         <EditProductDialog
-          key={editing.product.id}
-          product={editing.product}
-          isNewProduct={editing.isNewProduct}
+          key={editingProduct.id}
+          product={editingProduct}
           updateProductAction={updateProductAction}
-          onClose={() => setEditing(null)}
+          onClose={() => setEditingProduct(null)}
         />
       )}
     </section>

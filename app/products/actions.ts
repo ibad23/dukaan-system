@@ -39,7 +39,7 @@ const updateProductSchema = z.object({
   wholesalePrice: blankAsUndefined(wholeNumber(MAX_MONEY)),
   retailPrice: blankAsUndefined(wholeNumber(MAX_MONEY)),
   lowStockThreshold: blankAsUndefined(wholeNumber(MAX_THRESHOLD)),
-  openingQuantity: blankAsUndefined(wholeNumber(MAX_QUANTITY)),
+  quantity: blankAsUndefined(wholeNumber(MAX_QUANTITY)),
 });
 
 export async function scanBarcodeAction(
@@ -70,9 +70,9 @@ export async function updateProductAction(
     return { isOk: false, error: "invalid_input" };
   }
 
-  const { id, openingQuantity, ...details } = parsed.data;
+  const { id, ...details } = parsed.data;
   try {
-    const result = await updateProductDetails({ id, details, openingQuantity });
+    const result = await updateProductDetails({ id, details });
     if (result.outcome !== "updated") {
       return { isOk: false, error: result.outcome };
     }

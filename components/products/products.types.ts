@@ -11,10 +11,7 @@ export type ScanBarcodeAction = (
   barcode: string,
 ) => Promise<ProductActionResult<ScanResult>>;
 
-/**
- * Form fields: id, name, wholesalePrice, retailPrice, lowStockThreshold, and
- * openingQuantity (only for a product that was just added).
- */
+/** Form fields: id, name, quantity, wholesalePrice, retailPrice, lowStockThreshold. */
 export type UpdateProductAction = (
   formData: FormData,
 ) => Promise<ProductActionResult<Product>>;

@@ -5,7 +5,7 @@ export const PRODUCT_ERROR_MESSAGES: Record<ProductActionError, string> = {
     "Some values are not valid. Prices and threshold must be whole numbers of 0 or more.",
   not_found: "This product no longer exists. Refresh the page.",
   quantity_locked:
-    "Opening quantity can't be changed after the product has sales or purchases.",
+    "Quantity can't be changed after the product has sales or purchases.",
   unexpected: "Something went wrong. Please try again.",
 };
 

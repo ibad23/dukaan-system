@@ -1,6 +1,7 @@
 import type { Product } from "@/generated/prisma/client";
 import {
   findLiveProductByBarcode,
+  findLiveProductById,
   findLiveProducts,
   hasStockHistory,
   insertProductUnlessBarcodeExists,
@@ -43,27 +44,28 @@ export async function registerScannedBarcode(
 }
 
 /**
- * Saves the product's details. An opening quantity may be set only while the
- * product has no sales or purchases; after that, quantity moves only through them
- * (PRD FR-2.4). Leaving it out keeps the current quantity.
+ * Saves the product's details. Quantity is the opening quantity: it may change only
+ * while the product has no sales or purchases; after that, quantity moves only
+ * through them (PRD FR-2.4).
  */
 export async function updateProductDetails({
   id,
   details,
-  openingQuantity,
 }: {
   id: string;
   details: ProductDetailsInput;
-  openingQuantity?: number;
 }): Promise<UpdateProductResult> {
-  if (openingQuantity !== undefined && (await hasStockHistory(id))) {
+  const current = await findLiveProductById(id);
+  if (!current) {
+    return { outcome: "not_found" };
+  }
+
+  const data = withDefaults(details);
+  if (data.quantity !== current.quantity && (await hasStockHistory(id))) {
     return { outcome: "quantity_locked" };
   }
 
-  const product = await updateLiveProduct({
-    id,
-    data: { ...withDefaults(details), quantity: openingQuantity },
-  });
+  const product = await updateLiveProduct({ id, data });
   return product ? { outcome: "updated", product } : { outcome: "not_found" };
 }
 
@@ -72,6 +74,7 @@ function withDefaults(
 ): Required<ProductDetailsInput> {
   return {
     name: details.name || DEFAULT_PRODUCT_NAME,
+    quantity: details.quantity ?? 0,
     wholesalePrice: details.wholesalePrice ?? 0,
     retailPrice: details.retailPrice ?? 0,
     lowStockThreshold: details.lowStockThreshold ?? 0,
