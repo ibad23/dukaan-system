@@ -46,7 +46,8 @@ export function TableFooter({
       >
         <SelectTrigger
           aria-labelledby="rows-per-page"
-          className="h-8 gap-1.5 rounded-md pr-2 pl-2.5 text-small font-medium text-foreground"
+          size="sm"
+          className="gap-1.5 rounded-md pr-2 pl-2.5 text-small font-medium text-foreground"
         >
           <SelectValue />
         </SelectTrigger>
