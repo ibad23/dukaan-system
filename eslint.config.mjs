@@ -5,7 +5,7 @@ import prettier from "eslint-config-prettier/flat";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import unusedImports from "eslint-plugin-unused-imports";
 
-// Layer boundaries (see AGENTS.md). Each pattern matches both "@/..." and relative imports.
+// Layer boundaries (see agents/general.md). Each pattern matches both "@/..." and relative imports.
 // The Prisma client (generated/prisma/client) is runtime-restricted; its enums
 // (generated/prisma/enums) are plain values and may be imported anywhere.
 // ESLint replaces (does not merge) a rule's options per file, so every block below

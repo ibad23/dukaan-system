@@ -255,7 +255,7 @@ Correctness and speed of entry come first.
 | Hosting      | Developer-managed Vercel and Supabase accounts, as in the proposal                                  |
 | Availability | Needs internet; no offline mode                                                                     |
 
-Code follows the layers in `AGENTS.md`: controllers → services (all business rules and transactions) →
+Code follows the layers in `agents/backend.md`: controllers → services (all business rules and transactions) →
 repositories → Prisma. Inputs validated with Zod at the boundary.
 
 **Auth:** not chosen yet. Supabase Auth is the likely choice: the database is already on Supabase and its

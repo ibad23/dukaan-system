@@ -24,7 +24,7 @@ export async function signInAction(
     return { error: "invalid_input", email };
   }
 
-  // ponytail: no auth provider chosen yet (see AGENTS.md), so valid input is refused here.
+  // ponytail: no auth provider chosen yet (see agents/backend.md), so valid input is refused here.
   // Replace with the real credential check and redirect once auth is picked.
   return { error: "not_available", email };
 }

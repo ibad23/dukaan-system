@@ -8,7 +8,7 @@ import type { UserActionResult } from "@/components/users/users.types";
 import { createUser, resetUserPassword } from "@/server/services/user.service";
 import type { UserSummary } from "@/server/services/user.types";
 
-// ponytail: no auth provider yet (AGENTS.md), so these are callable by anyone who can
+// ponytail: no auth provider yet (agents/backend.md), so these are callable by anyone who can
 // reach the app. Add the admin-session check here first thing once auth lands (FR-1.2).
 
 const USERS_PATH = "/users";
