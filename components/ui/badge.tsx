@@ -18,6 +18,10 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Status tones from the Figma Badge component.
+        success: "bg-success-tint text-success",
+        danger: "bg-danger-tint text-destructive",
+        warning: "bg-warning-tint text-warning",
       },
     },
     defaultVariants: {
