@@ -17,6 +17,7 @@ export const ROLE_BADGES: Record<
 > = {
   admin: { label: "Admin", variant: "success" },
   salesperson: { label: "Salesperson", variant: "secondary" },
+  warehouse: { label: "Warehouse", variant: "secondary" },
 };
 
 export const ROLE_OPTIONS: { value: Role; label: string }[] = [
