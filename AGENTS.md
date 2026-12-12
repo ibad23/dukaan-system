@@ -36,7 +36,10 @@ Before pushing, run `lint`, `format:check`, `typecheck` and `build`.
 ```
 app/                     Routing: pages, layouts, API routes (app/api/**/route.ts), Server Actions
 components/              UI components, one folder per feature. No backend imports.
+  ui/                    shadcn/ui primitives (added with `npx shadcn add`; edit freely)
   scanner/               Barcode scanner hook (keyboard-wedge) and status badge
+lib/utils.ts             `cn()` class-name helper (used by shadcn)
+hooks/                   Client hooks
 server/
   services/              Business logic        *.service.ts
   repositories/          Data access           *.repository.ts

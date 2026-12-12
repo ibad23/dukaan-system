@@ -25,3 +25,13 @@ export interface ScanFeedback {
   tone: ScanFeedbackTone;
   message: string;
 }
+
+export type StockStatus = "active" | "low" | "out" | "inactive";
+
+export type StockLevelFilter = "any" | "low" | "out";
+
+export interface ProductFilters {
+  isActiveShown: boolean;
+  isInactiveShown: boolean;
+  stockLevel: StockLevelFilter;
+}

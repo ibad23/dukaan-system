@@ -1,96 +1,107 @@
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { Product } from "@/generated/prisma/client";
 
-import { formatDateTime, formatRupees } from "./product-format";
+import { formatMargin, formatRupees, getStockStatus } from "./product-format";
+import { STOCK_STATUS_BADGES } from "./products.constants";
 
 interface ProductsTableProps {
   products: Product[];
   highlightedProductId: string | null;
+  emptyMessage: string;
   onEdit: (product: Product) => void;
 }
-
-const COLUMNS = [
-  "Name",
-  "Barcode",
-  "Quantity",
-  "Wholesale price",
-  "Retail price",
-  "Low-stock threshold",
-  "Active",
-  "Created",
-  "Updated",
-] as const;
 
 export function productRowId(productId: string): string {
   return `product-${productId}`;
 }
 
+// Column widths follow the Figma table; Product takes the rest.
 export function ProductsTable({
   products,
   highlightedProductId,
+  emptyMessage,
   onEdit,
 }: ProductsTableProps) {
-  if (products.length === 0) {
-    return (
-      <p className="rounded border border-dashed p-8 text-center text-gray-600">
-        No products yet. Scan a barcode to add one.
-      </p>
-    );
-  }
-
   return (
-    <div className="overflow-x-auto rounded border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-gray-50 text-gray-700">
-          <tr>
-            {COLUMNS.map((column) => (
-              <th key={column} scope="col" className="px-3 py-2 font-medium">
-                {column}
-              </th>
-            ))}
-            <th scope="col" className="px-3 py-2">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((product) => (
-            <tr
-              key={product.id}
-              id={productRowId(product.id)}
-              className={`border-t ${product.id === highlightedProductId ? "bg-yellow-100" : ""}`}
+    <Table className="table-fixed">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Product</TableHead>
+          <TableHead className="w-40">Barcode</TableHead>
+          <TableHead className="w-24 text-right">In stock</TableHead>
+          <TableHead className="w-28 text-right">Wholesale</TableHead>
+          <TableHead className="w-28 text-right">Retail</TableHead>
+          <TableHead className="w-36 text-right">Margin</TableHead>
+          <TableHead className="w-32">Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {products.length === 0 ? (
+          <TableRow className="hover:bg-transparent">
+            <TableCell
+              colSpan={7}
+              className="h-24 text-center text-muted-foreground"
             >
-              <td className="px-3 py-2">{product.name}</td>
-              <td className="px-3 py-2 font-mono">{product.barcode}</td>
-              <td className="px-3 py-2 tabular-nums">{product.quantity}</td>
-              <td className="px-3 py-2 tabular-nums">
-                {formatRupees(product.wholesalePrice)}
-              </td>
-              <td className="px-3 py-2 tabular-nums">
-                {formatRupees(product.retailPrice)}
-              </td>
-              <td className="px-3 py-2 tabular-nums">
-                {product.lowStockThreshold}
-              </td>
-              <td className="px-3 py-2">{product.isActive ? "Yes" : "No"}</td>
-              <td className="px-3 py-2 whitespace-nowrap">
-                {formatDateTime(product.createdAt)}
-              </td>
-              <td className="px-3 py-2 whitespace-nowrap">
-                {formatDateTime(product.updatedAt)}
-              </td>
-              <td className="px-3 py-2 text-right">
-                <button
-                  type="button"
-                  onClick={() => onEdit(product)}
-                  className="rounded border px-2 py-1 hover:bg-gray-50"
-                >
-                  Edit
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              {emptyMessage}
+            </TableCell>
+          </TableRow>
+        ) : (
+          products.map((product) => {
+            const badge = STOCK_STATUS_BADGES[getStockStatus(product)];
+            return (
+              <TableRow
+                key={product.id}
+                id={productRowId(product.id)}
+                onClick={() => onEdit(product)}
+                data-state={
+                  product.id === highlightedProductId ? "selected" : undefined
+                }
+                className="cursor-pointer"
+              >
+                <TableCell className="truncate font-medium">
+                  {/* The row is clickable; this button makes it reachable by keyboard. */}
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEdit(product);
+                    }}
+                    className="truncate text-left hover:underline"
+                  >
+                    {product.name}
+                  </button>
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">
+                  {product.barcode}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {product.quantity}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatRupees(product.wholesalePrice)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatRupees(product.retailPrice)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMargin(product)}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={badge.variant}>{badge.label}</Badge>
+                </TableCell>
+              </TableRow>
+            );
+          })
+        )}
+      </TableBody>
+    </Table>
   );
 }

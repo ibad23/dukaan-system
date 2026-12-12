@@ -1,1 +1,165 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark mode only applies under a .dark class. The app is light-only for now. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens, mirrored from the Figma "Design system" page.
+ * Primitives (--grey-*) hold raw values; everything else points at a primitive.
+ * To add brand colours later, repoint the semantic tokens below, not the screens.
+ */
+:root {
+  /* Primitives: Figma "Primitives" collection */
+  --grey-0: #ffffff;
+  --grey-50: #f7f7f7;
+  --grey-100: #f0f0f0;
+  --grey-150: #ececec;
+  --grey-200: #e3e3e3;
+  --grey-250: #e0e0e0;
+  --grey-300: #d9d9d9;
+  --grey-400: #a3a3a3;
+  --grey-500: #6b6b6b;
+  --grey-600: #555555;
+  --grey-700: #3d3d3d;
+  --grey-800: #2a2a2a;
+  --grey-900: #1a1a1a;
+
+  /* Figma tokens that have no shadcn equivalent */
+  --canvas: var(--grey-50); /* color/bg: app background behind cards */
+  --subtle: var(--grey-100); /* color/subtle: table headers, hover, chips */
+  --text-disabled: var(--grey-400);
+  --overlay: var(--grey-900); /* modal backdrop, used at 40% */
+  --success: var(--grey-700);
+  --success-tint: var(--grey-150);
+  --warning: var(--grey-600);
+  --warning-tint: var(--grey-200);
+  --danger-tint: var(--grey-300);
+
+  /* shadcn tokens, mapped to Figma tokens */
+  --background: var(--grey-0); /* color/surface */
+  --foreground: var(--grey-900); /* color/text */
+  --card: var(--grey-0);
+  --card-foreground: var(--grey-900);
+  --popover: var(--grey-0);
+  --popover-foreground: var(--grey-900);
+  --primary: var(--grey-900); /* color/primary */
+  --primary-foreground: var(--grey-0); /* color/on-primary */
+  --secondary: var(--grey-100);
+  --secondary-foreground: var(--grey-900);
+  --muted: var(--grey-100);
+  --muted-foreground: var(--grey-500); /* color/text-muted */
+  --accent: var(--grey-100);
+  --accent-foreground: var(--grey-900);
+  --destructive: var(--grey-900); /* color/danger */
+  --border: var(--grey-250); /* color/border */
+  --input: var(--grey-250);
+  --ring: var(--grey-400);
+  --chart-1: var(--grey-900);
+  --chart-2: var(--grey-500);
+  --chart-3: var(--grey-300);
+  --chart-4: var(--grey-700);
+  --chart-5: var(--grey-400);
+  --sidebar: var(--grey-0);
+  --sidebar-foreground: var(--grey-900);
+  --sidebar-primary: var(--grey-900);
+  --sidebar-primary-foreground: var(--grey-0);
+  --sidebar-accent: var(--grey-100);
+  --sidebar-accent-foreground: var(--grey-900);
+  --sidebar-border: var(--grey-250);
+  --sidebar-ring: var(--grey-400);
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+
+  --color-canvas: var(--canvas);
+  --color-subtle: var(--subtle);
+  --color-text-disabled: var(--text-disabled);
+  --color-overlay: var(--overlay);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger-tint: var(--danger-tint);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  /* Radius: Figma radius/sm 6, radius/md 8 (buttons, inputs), radius/lg 12 (cards, modals) */
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 16px;
+  --radius-4xl: 20px;
+
+  /* Type scale: Figma text styles (size / line height) */
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-h1: 24px;
+  --text-h1--line-height: 32px;
+  --text-h2: 20px;
+  --text-h2--line-height: 28px;
+  --text-h3: 16px;
+  --text-h3--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+
+  /* Modal widths (Figma: 640 for forms, 960 with a table) */
+  --container-modal-form: 640px;
+  --container-modal-table: 960px;
+
+  /* Shadows: Figma Shadow/sm, Shadow/md (menus, popovers), Shadow/lg (modals, floating cards) */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.08);
+  --shadow-md: 0 8px 24px 0 rgb(0 0 0 / 0.12);
+  --shadow-lg: 0 12px 32px 0 rgb(0 0 0 / 0.18);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
