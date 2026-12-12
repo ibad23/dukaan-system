@@ -10,6 +10,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 One Next.js app that serves both the frontend and the backend. Database: Prisma on
 Supabase Postgres. Auth: not chosen yet. Package manager: **npm**.
 
+**What we're building:** an inventory and sales system for one shop. Read `docs/prd.md` for scope,
+requirements, business rules and open questions before building a feature. Anything it lists as out
+of scope is not built without a change request.
+
 ## Commands
 
 | Command                                   | What it does                        |
