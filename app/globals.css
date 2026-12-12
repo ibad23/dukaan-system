@@ -142,6 +142,10 @@
   --text-caption: 12px;
   --text-caption--line-height: 16px;
 
+  /* Modal widths (Figma: 640 for forms, 960 with a table) */
+  --container-modal-form: 640px;
+  --container-modal-table: 960px;
+
   /* Shadows: Figma Shadow/sm, Shadow/md (menus, popovers), Shadow/lg (modals, floating cards) */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.08);
   --shadow-md: 0 8px 24px 0 rgb(0 0 0 / 0.12);
