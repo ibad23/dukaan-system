@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { ADMIN_ONLY, findActionAccessError } from "@/app/access";
 import type { ProductActionResult } from "@/components/products/products.types";
 import type { Product } from "@/generated/prisma/client";
 import {
@@ -47,6 +48,11 @@ const updateProductSchema = z.object({
 export async function scanBarcodeAction(
   barcode: string,
 ): Promise<ProductActionResult<ScanResult>> {
+  const accessError = await findActionAccessError(ADMIN_ONLY);
+  if (accessError) {
+    return { isOk: false, error: accessError };
+  }
+
   const parsed = barcodeSchema.safeParse(barcode);
   if (!parsed.success) {
     return { isOk: false, error: "invalid_input" };
@@ -67,6 +73,11 @@ export async function scanBarcodeAction(
 export async function updateProductAction(
   formData: FormData,
 ): Promise<ProductActionResult<Product>> {
+  const accessError = await findActionAccessError(ADMIN_ONLY);
+  if (accessError) {
+    return { isOk: false, error: accessError };
+  }
+
   const parsed = updateProductSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { isOk: false, error: "invalid_input" };
