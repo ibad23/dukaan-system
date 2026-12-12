@@ -24,7 +24,7 @@ export function SignInForm({ signIn }: SignInFormProps) {
       className="flex w-full max-w-[380px] flex-col gap-5"
     >
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] font-semibold">Welcome back</h1>
+        <h1 className="text-display font-semibold">Welcome back</h1>
         <p className="text-body text-muted-foreground">
           Sign in with the account your shop admin made for you.
         </p>

@@ -36,10 +36,10 @@ export function LoginShowcase() {
       ))}
 
       <div className="relative flex items-center gap-2.5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary-foreground text-[17px] font-bold text-primary">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-primary-foreground text-h3 font-bold text-primary">
           D
         </div>
-        <span className="text-lg font-semibold">Dukaan</span>
+        <span className="text-h3 font-semibold">Dukaan</span>
       </div>
 
       <div aria-hidden className="relative h-[400px] w-[560px] text-foreground">
@@ -47,7 +47,7 @@ export function LoginShowcase() {
           <p className="text-small font-medium text-muted-foreground">
             This week
           </p>
-          <p className="text-[22px] font-semibold">PKR 312,400</p>
+          <p className="text-h2 font-semibold">PKR 312,400</p>
           <div className="flex items-end gap-2 pt-3">
             {WEEK_BARS.map((bar, index) => (
               <div
@@ -65,7 +65,7 @@ export function LoginShowcase() {
             {WEEK_BARS.map((bar, index) => (
               <span
                 key={index}
-                className="w-[22px] text-center text-[10px] text-muted-foreground"
+                className="w-[22px] text-center text-caption text-muted-foreground"
               >
                 {bar.day}
               </span>
@@ -103,10 +103,10 @@ export function LoginShowcase() {
       </div>
 
       <div className="relative flex flex-col gap-3">
-        <p className="w-[520px] text-[34px] leading-[1.18] font-semibold tracking-[-0.51px]">
+        <p className="w-[520px] text-display font-semibold tracking-tight">
           Every bill, purchase and rupee in one place.
         </p>
-        <p className="w-[460px] text-[15px] leading-normal opacity-60">
+        <p className="w-[460px] text-body opacity-60">
           Make bills at the counter, keep stock up to date and close each day
           with a cash check.
         </p>
