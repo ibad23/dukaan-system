@@ -2,6 +2,10 @@
 
 import { type FormEvent, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
 interface ManualBarcodeFormProps {
   onSubmitBarcode: (barcode: string) => void;
   isPending: boolean;
@@ -28,28 +32,31 @@ export function ManualBarcodeForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2">
-      <label htmlFor="manual-barcode" className="sr-only">
-        Barcode
-      </label>
-      <input
-        id="manual-barcode"
-        value={barcode}
-        onChange={(event) => setBarcode(event.target.value)}
-        placeholder="Type a barcode"
-        maxLength={64}
-        pattern="\S+"
-        title="Barcodes have no spaces"
-        autoComplete="off"
-        className="w-48 rounded border px-2 py-1.5 font-mono text-sm"
-      />
-      <button
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="manual-barcode" className="text-small">
+          Barcode
+        </Label>
+        <Input
+          id="manual-barcode"
+          value={barcode}
+          onChange={(event) => setBarcode(event.target.value)}
+          placeholder="Scan now or type the barcode"
+          maxLength={64}
+          pattern="\S+"
+          title="Barcodes have no spaces"
+          autoComplete="off"
+          autoFocus
+          className="tabular-nums"
+        />
+      </div>
+      <Button
         type="submit"
         disabled={isPending || !barcode.trim()}
-        className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-50"
+        className="self-end"
       >
-        Add
-      </button>
+        Add product
+      </Button>
     </form>
   );
 }

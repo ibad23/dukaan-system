@@ -16,12 +16,12 @@ export default async function ProductsPage() {
   const products = await listProducts();
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-6">
+    <div className="px-8 py-7">
       <ProductCatalogue
         products={products}
         scanBarcodeAction={scanBarcodeAction}
         updateProductAction={updateProductAction}
       />
-    </main>
+    </div>
   );
 }
