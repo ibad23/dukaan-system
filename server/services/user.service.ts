@@ -1,38 +1,26 @@
-import { randomBytes, scrypt } from "node:crypto";
-import { promisify } from "node:util";
-
 import type { Role } from "@/generated/prisma/client";
 import {
+  deleteAuthUser,
+  insertAuthUser,
+  updateAuthUserPassword,
+} from "@/server/repositories/auth.repository";
+import {
+  findLiveUserById,
   findLiveUsers,
   insertUserUnlessNameExists,
-  updateLiveUserPassword,
 } from "@/server/repositories/user.repository";
 
 import type { CreateUserResult, UserSummary } from "./user.types";
-
-const scryptAsync = promisify(scrypt) as (
-  password: string,
-  salt: Buffer,
-  keyLength: number,
-) => Promise<Buffer>;
-
-const KEY_LENGTH = 64;
-
-/**
- * Stored as "scrypt$<salt hex>$<hash hex>". Passwords are never stored in plain text.
- * ponytail: no verify yet; add verifyPassword (timingSafeEqual) with the login check
- * once an auth approach is picked, or replace this if that provider hashes for us.
- */
-async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16);
-  const hash = await scryptAsync(password, salt, KEY_LENGTH);
-  return `scrypt$${salt.toString("hex")}$${hash.toString("hex")}`;
-}
 
 export function listUsers(): Promise<UserSummary[]> {
   return findLiveUsers();
 }
 
+/**
+ * A user lives in two places that share one id: Supabase Auth holds the password, our
+ * users table holds the user name and role. The auth user is made first; if our row
+ * cannot be saved, the auth user is removed again so the two never drift apart.
+ */
 export async function createUser({
   userName,
   password,
@@ -42,12 +30,27 @@ export async function createUser({
   password: string;
   role: Role;
 }): Promise<CreateUserResult> {
-  const user = await insertUserUnlessNameExists({
-    userName,
-    password: await hashPassword(password),
-    role,
-  });
-  return user ? { outcome: "created", user } : { outcome: "name_taken" };
+  const authUserId = await insertAuthUser({ userName, password });
+  if (!authUserId) {
+    return { outcome: "name_taken" };
+  }
+
+  try {
+    const user = await insertUserUnlessNameExists({
+      id: authUserId,
+      userName,
+      role,
+    });
+    if (user) {
+      return { outcome: "created", user };
+    }
+  } catch (error) {
+    await deleteAuthUser(authUserId);
+    throw error;
+  }
+
+  await deleteAuthUser(authUserId);
+  return { outcome: "name_taken" };
 }
 
 /** Returns false when the user no longer exists. */
@@ -58,5 +61,9 @@ export async function resetUserPassword({
   id: string;
   password: string;
 }): Promise<boolean> {
-  return updateLiveUserPassword({ id, password: await hashPassword(password) });
+  if (!(await findLiveUserById(id))) {
+    return false;
+  }
+  await updateAuthUserPassword({ id, password });
+  return true;
 }

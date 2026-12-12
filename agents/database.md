@@ -38,5 +38,7 @@ code on a new schema. Neither may cause errors:
   `snake_case`. In `schema.prisma`, use `@@map` and `@map`.
 - **Every table has `created_at`, `updated_at` and `deleted_at`.** Rows are soft-deleted;
   repositories filter `deletedAt: null` on every normal read.
+- **A `users` row's id is the id of its Supabase Auth user** (`auth.users`). Passwords
+  live there, not in our table; `users.password` is unused and will be dropped.
 - **CHECK constraints** are not expressible in `schema.prisma`; add them by hand to the
   migration SQL. Prisma leaves them alone.

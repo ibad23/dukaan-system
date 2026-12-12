@@ -9,7 +9,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 # Dukaan — general agent guide
 
 One Next.js app that serves both the frontend and the backend. Database: Prisma on
-Supabase Postgres. Auth: not chosen yet. Package manager: **npm**.
+Supabase Postgres. Auth: Supabase Auth, with user-name login (see `agents/backend.md`).
+Package manager: **npm**.
 
 **What we're building:** an inventory and sales system for one shop. Read `docs/prd.md` for scope,
 requirements, business rules and open questions before building a feature. Anything it lists as out
@@ -49,6 +50,9 @@ server/
   services/              Business logic        *.service.ts
   repositories/          Data access           *.repository.ts
   db.ts                  The one Prisma client
+  supabase.ts            Supabase clients, for Supabase Auth only
+proxy.ts                 Renews the session cookies; sends signed-out visitors to /login
+scripts/                 One-off Node scripts (create-admin.mjs makes the first admin)
 prisma/schema.prisma     Database schema (diagram: prisma/erd.png)
 prisma/migrations/       Prisma migrations
 prisma.config.ts         Prisma CLI config (migrations use DIRECT_URL)

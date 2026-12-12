@@ -20,10 +20,32 @@ Requests flow one way, controller → service → repository → db (diagram in
 
 ## Auth: server code is default-deny
 
-Once auth exists, every Route Handler and every Server Action checks the session before
-doing any work. Server Actions are publicly callable endpoints even when only our own UI
-uses them. A route may skip the check only if it is meant to be public and that choice
-is written down in the route. Do not rely on `proxy.ts` alone for auth.
+Every page, Route Handler and Server Action checks the session and role before doing any
+work. Server Actions are publicly callable endpoints even when only our own UI uses them.
+A route may skip the check only if it is meant to be public and that choice is written
+down in the route. Do not rely on `proxy.ts` alone for auth.
+
+- **Pages and layouts:** `await requirePageAccess(ADMIN_ONLY)` from `app/access.ts`. It
+  redirects a signed-out visitor to `/login` and a user with the wrong role to `/`.
+- **Server Actions:** first line is `findActionAccessError(ADMIN_ONLY)`; return its code
+  (`signed_out`, `forbidden`) as the action's error.
+- **Route Handlers:** call `getSessionUser()` or `checkAccess()` from
+  `server/services/auth.service.ts` and answer 401 or 403.
+
+How login works:
+
+- **Supabase Auth holds the password; our `users` table holds the user name and role.**
+  The two share one id. `createUser` in `user.service.ts` writes both and undoes the
+  first if the second fails. Create, reset and delete users only through that service.
+- **People log in with a user name.** Supabase Auth needs an email, so the auth user is
+  stored as `<user name>@dukaan.local` (a made-up domain; `auth.repository.ts`). No email
+  is ever sent, and public sign-up stays switched off in the Supabase dashboard.
+- **The role is read from our `users` table on every request**, not from the session
+  cookie, so removing a user or changing a role takes effect at once.
+- **`proxy.ts` renews the session cookies** before each request, because pages cannot
+  set cookies. It also redirects signed-out page loads, as a convenience only.
+- **The first admin** is made with `npm run auth:create-admin -- <user name> <password>`;
+  every other user is added by an admin on the Users page.
 
 ## Input and results
 

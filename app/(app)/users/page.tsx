@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 
+import { ADMIN_ONLY, requirePageAccess } from "@/app/access";
 import { UserDirectory } from "@/components/users/user-directory";
 import { listUsers } from "@/server/services/user.service";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function UsersPage() {
-  await connection();
+  await requirePageAccess(ADMIN_ONLY);
   const users = await listUsers();
 
   return (

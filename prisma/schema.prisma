@@ -33,7 +33,8 @@ enum PaymentMethod {
 model User {
   id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userName  String    @map("user_name")
-  password  String
+  /// Unused since passwords moved to Supabase Auth; kept nullable until a later release drops it.
+  password  String?
   role      Role
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)

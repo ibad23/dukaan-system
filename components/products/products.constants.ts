@@ -10,6 +10,8 @@ export const PRODUCT_ERROR_MESSAGES: Record<ProductActionError, string> = {
   not_found: "This product no longer exists. Refresh the page.",
   quantity_locked:
     "Quantity can't be changed after the product has sales or purchases.",
+  signed_out: "You have been logged out. Log in again.",
+  forbidden: "Only an admin can do this.",
   unexpected: "Something went wrong. Please try again.",
 };
 
