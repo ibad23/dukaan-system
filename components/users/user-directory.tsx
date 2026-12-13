@@ -84,7 +84,7 @@ export function UserDirectory({
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Users"
-        description="Who can log in, and whether they are an admin or a salesperson"
+        description="Who can log in, and what role each person has"
         actions={<Button onClick={() => setIsAddOpen(true)}>Add user</Button>}
       />
 

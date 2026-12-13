@@ -96,7 +96,7 @@ IDs (FR-x.y) are used in tickets and testing. Each module ends with an acceptanc
 
 ### 4.1 Login and users
 
-- FR-1.1 Users log in with email and password. Every page, route and Server Action checks the session.
+- FR-1.1 Users log in with a user name and password. Every page, route and Server Action checks the session.
 - FR-1.2 An Admin creates, deactivates and resets the password of users, and sets each user's role.
 - FR-1.3 Role rules from section 2 are enforced on the server and in the database, not only by hiding
   buttons.
@@ -255,11 +255,12 @@ Correctness and speed of entry come first.
 | Hosting      | Developer-managed Vercel and Supabase accounts, as in the proposal                                  |
 | Availability | Needs internet; no offline mode                                                                     |
 
-Code follows the layers in `AGENTS.md`: controllers → services (all business rules and transactions) →
+Code follows the layers in `agents/backend.md`: controllers → services (all business rules and transactions) →
 repositories → Prisma. Inputs validated with Zod at the boundary.
 
-**Auth:** not chosen yet. Supabase Auth is the likely choice: the database is already on Supabase and its
-row-level security can enforce roles.
+**Auth:** Supabase Auth, with user-name login. Supabase Auth holds each password under a made-up email
+(`<user name>@dukaan.local`); the `users` table holds the user name and role. Roles are checked in the
+server code on every request.
 
 **Support:** 30-day warranty after delivery, then PKR 7,500/month for up to 4 support hours.
 

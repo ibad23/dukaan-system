@@ -1,12 +1,13 @@
-export type SignInError = "invalid_input" | "not_available" | "unexpected";
+export type SignInError =
+  "invalid_input" | "invalid_credentials" | "too_many_attempts" | "unexpected";
 
 export interface SignInState {
   error?: SignInError;
-  /** Echoed back so the email field survives a failed attempt. */
-  email?: string;
+  /** Echoed back so the user name field survives a failed attempt. */
+  userName?: string;
 }
 
-/** Form fields: email, password. */
+/** Form fields: userName, password. */
 export type SignInAction = (
   previousState: SignInState,
   formData: FormData,

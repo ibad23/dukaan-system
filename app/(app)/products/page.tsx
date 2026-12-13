@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 
+import { ADMIN_ONLY, requirePageAccess } from "@/app/access";
 import { ProductCatalogue } from "@/components/products/product-catalogue";
 import { listProducts } from "@/server/services/product.service";
 
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ProductsPage() {
-  // Products change on every scan: render per request, never at build time.
-  await connection();
+  // The session check also makes this render per request, never at build time.
+  await requirePageAccess(ADMIN_ONLY);
   const products = await listProducts();
 
   return (

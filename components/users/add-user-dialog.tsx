@@ -23,9 +23,11 @@ import {
 } from "@/components/ui/select";
 
 import {
+  MAX_USER_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
   ROLE_OPTIONS,
   USER_ERROR_MESSAGES,
+  USER_NAME_HINT,
 } from "./users.constants";
 import type { CreateUserAction, UserActionError } from "./users.types";
 
@@ -69,11 +71,20 @@ export function AddUserDialog({
             <Input
               id="user-name"
               name="userName"
-              maxLength={120}
+              maxLength={MAX_USER_NAME_LENGTH}
               autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby="user-name-hint"
               required
               autoFocus
             />
+            <p
+              id="user-name-hint"
+              className="text-caption text-muted-foreground"
+            >
+              {USER_NAME_HINT}
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">

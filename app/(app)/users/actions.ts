@@ -3,22 +3,30 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { MIN_PASSWORD_LENGTH } from "@/components/users/users.constants";
+import { ADMIN_ONLY, findActionAccessError } from "@/app/access";
+import {
+  MAX_USER_NAME_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  USER_NAME_PATTERN,
+} from "@/components/users/users.constants";
 import type { UserActionResult } from "@/components/users/users.types";
+import { Role } from "@/generated/prisma/enums";
 import { createUser, resetUserPassword } from "@/server/services/user.service";
 import type { UserSummary } from "@/server/services/user.types";
-
-// ponytail: no auth provider yet (AGENTS.md), so these are callable by anyone who can
-// reach the app. Add the admin-session check here first thing once auth lands (FR-1.2).
 
 const USERS_PATH = "/users";
 
 const passwordSchema = z.string().min(MIN_PASSWORD_LENGTH).max(200);
 
 const createUserSchema = z.object({
-  userName: z.string().trim().min(1).max(120),
+  userName: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(MAX_USER_NAME_LENGTH)
+    .regex(USER_NAME_PATTERN),
   password: passwordSchema,
-  role: z.enum(["admin", "salesperson"]),
+  role: z.enum(Role),
 });
 
 const resetPasswordSchema = z.object({
@@ -29,6 +37,11 @@ const resetPasswordSchema = z.object({
 export async function createUserAction(
   formData: FormData,
 ): Promise<UserActionResult<UserSummary>> {
+  const accessError = await findActionAccessError(ADMIN_ONLY);
+  if (accessError) {
+    return { isOk: false, error: accessError };
+  }
+
   const parsed = createUserSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { isOk: false, error: "invalid_input" };
@@ -50,6 +63,11 @@ export async function createUserAction(
 export async function resetPasswordAction(
   formData: FormData,
 ): Promise<UserActionResult<null>> {
+  const accessError = await findActionAccessError(ADMIN_ONLY);
+  if (accessError) {
+    return { isOk: false, error: accessError };
+  }
+
   const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { isOk: false, error: "invalid_input" };

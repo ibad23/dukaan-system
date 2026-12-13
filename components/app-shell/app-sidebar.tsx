@@ -24,6 +24,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { ROLE_BADGES } from "@/components/users/users.constants";
+import type { Role } from "@/generated/prisma/client";
+
+import type { SignOutAction } from "./app-shell.types";
 
 interface NavItem {
   href: string;
@@ -40,7 +44,13 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/users", label: "Users", icon: Users },
 ];
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  userName: string;
+  role: Role;
+  signOutAction: SignOutAction;
+}
+
+export function AppSidebar({ userName, role, signOutAction }: AppSidebarProps) {
   const pathname = usePathname();
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
@@ -89,19 +99,23 @@ export function AppSidebar() {
 
       <SidebarFooter className="px-4 pb-6 group-data-[collapsible=icon]:items-center">
         <div className="flex flex-col gap-0.5 pl-3 group-data-[collapsible=icon]:hidden">
-          <span className="text-small font-medium">Signed in as Admin</span>
-          <Link
-            href="/login"
-            className="text-caption text-muted-foreground hover:text-foreground"
-          >
-            Log out
-          </Link>
+          <span className="truncate text-small font-medium">
+            {userName} · {ROLE_BADGES[role].label}
+          </span>
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              className="text-caption text-muted-foreground hover:text-foreground"
+            >
+              Log out
+            </button>
+          </form>
         </div>
         <div
           aria-hidden
           className="hidden size-8 items-center justify-center rounded-full bg-subtle text-small font-medium group-data-[collapsible=icon]:flex"
         >
-          A
+          {userName.charAt(0).toUpperCase()}
         </div>
       </SidebarFooter>
     </Sidebar>

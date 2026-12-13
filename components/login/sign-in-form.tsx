@@ -17,6 +17,8 @@ interface SignInFormProps {
 
 export function SignInForm({ signIn }: SignInFormProps) {
   const [state, formAction, isPending] = useActionState(signIn, INITIAL_STATE);
+  const isCredentialError =
+    state.error === "invalid_input" || state.error === "invalid_credentials";
 
   return (
     <form
@@ -31,18 +33,18 @@ export function SignInForm({ signIn }: SignInFormProps) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email" className="text-small">
-          Email
+        <Label htmlFor="user-name" className="text-small">
+          User name
         </Label>
         <Input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          defaultValue={state.email}
-          placeholder="name@dukaan.pk"
+          id="user-name"
+          name="userName"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={state.userName}
           required
-          aria-invalid={state.error === "invalid_input" || undefined}
+          aria-invalid={isCredentialError || undefined}
         />
       </div>
 
@@ -56,7 +58,7 @@ export function SignInForm({ signIn }: SignInFormProps) {
           type="password"
           autoComplete="current-password"
           required
-          aria-invalid={state.error === "invalid_input" || undefined}
+          aria-invalid={isCredentialError || undefined}
         />
       </div>
 
