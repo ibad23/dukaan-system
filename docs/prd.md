@@ -159,7 +159,8 @@ Acceptance: scanning the same item three times gives one line with quantity 3.
   prices themselves cannot be changed at the till. Line total = quantity × unit price − discount; the sale
   total is the sum of its line totals. The sale records who gave it (FR-4.4).
 - FR-4.6 An Admin can void a whole sale, or a single line, with a reason. Voiding puts that stock back
-  and lowers the sale total; voided lines stay visible, struck through. Sales are never deleted.
+  and lowers the sale total; voided lines stay visible, struck through. Sales are never deleted. The
+  reason, who voided and when are kept on the void's sale adjustment (FR-4.10).
 - FR-4.7 Receipt. The sale screen has a "Print receipt" checkbox, ticked by default; when ticked,
   completing a sale prints its receipt. Any sale can be reprinted from its detail page; a voided sale's
   reprint is stamped "VOID". Layout, for an 80 mm thermal printer:
@@ -169,10 +170,12 @@ Acceptance: scanning the same item three times gives one line with quantity 3.
     one line has a discount.
   - Footer: total discount (if any), total, "Thank you for shopping!", contact number.
 - FR-4.8 Each sale gets a sequential invoice number (1, 2, 3…), shown as `#000123`, unique and never
-  reused, including for voided sales.
+  reused, including for voided sales. Numbers may skip after a sale that failed to save (for example,
+  too little stock); a gap does not mean a sale is missing.
 - FR-4.9 An Admin or Salesperson can edit a recorded sale, with no time limit: change a line's quantity
-  or discount, add a line, or change the payment method. Each edit needs a reason and records who made
-  it and when. Stock moves by the difference (rule 3 still applies). An edited sale's reprint is marked
+  or discount, add a line, or change the payment method. Every quantity stays 1 or more: removing a
+  line is a void (FR-4.6), which only an Admin can do. Each edit needs a reason and records who made it
+  and when. Stock moves by the difference (rule 3 still applies). An edited sale's reprint is marked
   "EDITED", and its detail page lists every edit.
 - FR-4.10 Money from a void or edit (a refund, or extra collected) counts on the day of the void or
   edit, not the sale's original day, so past closing balances and cash checks never change. The user
@@ -280,8 +283,8 @@ price changes.
 | User            | Staff who log in               | name, email, role (ADMIN, SALESPERSON, WAREHOUSE), active                                    |
 | Product         | The catalogue                  | name, barcode? (13 digits, unique), category?, quantity, wholesalePrice, retailPrice, active |
 | ProductCategory | The Admin's product categories | name (unique), active                                                                        |
-| Sale            | One checkout                   | invoiceNumber, createdAt, user, paymentMethod, onlineAccount?, total, voidedAt?, voidReason? |
-| SaleItem        | A line on a sale               | sale, product, quantity, unitPrice, unitCost, discount, voidedAt?, voidReason?               |
+| Sale            | One checkout                   | invoiceNumber, createdAt, user, paymentMethod, onlineAccount?, total, voidedAt?              |
+| SaleItem        | A line on a sale               | sale, product, quantity, unitPrice, unitCost, discount, voidedAt?                            |
 | SaleAdjustment  | A void or edit of a sale       | sale, amount (+ collected / − refunded), paymentMethod, reason, user, createdAt              |
 | Vendor          | A supplier                     | name, phone, notes                                                                           |
 | Purchase        | A vendor's bill                | vendor, billDate, invoiceNumber?, total, notes?, user                                        |

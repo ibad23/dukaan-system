@@ -50,8 +50,7 @@ model User {
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  sales           Sale[]           @relation("SaleUser")
-  voidedSales     Sale[]           @relation("SaleVoidedBy")
+  sales           Sale[]
   saleAdjustments SaleAdjustment[]
   purchases       Purchase[]
   vendorPayments  VendorPayment[]
@@ -87,8 +86,8 @@ model Product {
   stockMovements StockMovement[]
 
   @@unique([barcode], map: "products_barcode_live_key", where: raw("deleted_at IS NULL"))
-  /// Fuzzy name search (PRD FR-2.3). pg_trgm lives in Supabase's "extensions" schema.
-  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
+  // Fuzzy name search (PRD FR-2.3) uses pg_trgm's similarity() with no index: at ~3,000 products a scan
+  // takes milliseconds. Add a GIN trigram index if it ever gets slow.
   @@index([categoryId])
   @@map("products")
 }
@@ -111,23 +110,20 @@ model ProductCategory {
 
 model Sale {
   id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  /// Sequential, shown as #000123 on the receipt (PRD FR-4.8). Never reused, voided sales included.
+  /// Sequential, shown as #000123 on the receipt (PRD FR-4.8). Never reused; may skip after a failed save.
   invoiceNumber Int           @unique @default(autoincrement()) @map("invoice_number")
   soldAt        DateTime      @default(now()) @map("sold_at") @db.Timestamptz(6)
   paymentMethod PaymentMethod @map("payment_method")
   /// Current total, after voids and edits. Total at the time of sale = total − Σ adjustments.amount.
   total         Int
   userId        String        @map("user_id") @db.Uuid
-  /// Set when the whole sale is voided (PRD FR-4.6); voidReason and voidedById with it.
+  /// Set when the whole sale is voided (PRD FR-4.6). Reason and who: the void's sale_adjustments row.
   voidedAt      DateTime?     @map("voided_at") @db.Timestamptz(6)
-  voidReason    String?       @map("void_reason")
-  voidedById    String?       @map("voided_by_id") @db.Uuid
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
-  user           User             @relation("SaleUser", fields: [userId], references: [id], onDelete: Restrict)
-  voidedBy       User?            @relation("SaleVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   adjustments    SaleAdjustment[]
   items          SaleItem[]
   stockMovements StockMovement[]
@@ -137,22 +133,21 @@ model Sale {
 }
 
 model SaleItem {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  saleId     String    @map("sale_id") @db.Uuid
-  productId  String    @map("product_id") @db.Uuid
-  quantity   Int
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId    String    @map("sale_id") @db.Uuid
+  productId String    @map("product_id") @db.Uuid
+  quantity  Int
   /// Retail price per unit at the time of sale.
-  unitPrice  Int       @map("unit_price")
+  unitPrice Int       @map("unit_price")
   /// Wholesale price per unit at the time of sale, so profit survives price changes (PRD rule 6).
-  unitCost   Int       @default(0) @map("unit_cost")
+  unitCost  Int       @default(0) @map("unit_cost")
   /// Rupees off this line's total (PRD FR-4.5). CHECK 0 ≤ discount ≤ quantity × unit_price in SQL.
-  discount   Int       @default(0)
-  /// Set when this line alone is voided (PRD FR-4.6).
-  voidedAt   DateTime? @map("voided_at") @db.Timestamptz(6)
-  voidReason String?   @map("void_reason")
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  discount  Int       @default(0)
+  /// Set when this line alone is voided (PRD FR-4.6). Reason and who: the void's sale_adjustments row.
+  voidedAt  DateTime? @map("voided_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Restrict)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
