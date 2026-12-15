@@ -86,7 +86,7 @@ function matchesFilters(
   return (
     query === "" ||
     product.name.toLowerCase().includes(query) ||
-    product.barcode.toLowerCase().includes(query)
+    (product.barcode ?? "").toLowerCase().includes(query)
   );
 }
 
