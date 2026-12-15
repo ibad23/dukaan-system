@@ -13,14 +13,11 @@ ALTER COLUMN "payment_method" DROP NOT NULL;
 -- AlterTable
 ALTER TABLE "sale_items" ADD COLUMN     "discount" INTEGER NOT NULL DEFAULT 0,
 ADD COLUMN     "unit_cost" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "void_reason" TEXT,
 ADD COLUMN     "voided_at" TIMESTAMPTZ(6);
 
 -- AlterTable
 ALTER TABLE "sales" ADD COLUMN     "invoice_number" SERIAL NOT NULL,
-ADD COLUMN     "void_reason" TEXT,
-ADD COLUMN     "voided_at" TIMESTAMPTZ(6),
-ADD COLUMN     "voided_by_id" UUID;
+ADD COLUMN     "voided_at" TIMESTAMPTZ(6);
 
 -- CreateTable
 CREATE TABLE "product_categories" (
@@ -167,9 +164,6 @@ CREATE UNIQUE INDEX "sales_invoice_number_key" ON "sales"("invoice_number");
 ALTER TABLE "products" ADD CONSTRAINT "products_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "product_categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "sales" ADD CONSTRAINT "sales_voided_by_id_fkey" FOREIGN KEY ("voided_by_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "vendor_payments" ADD CONSTRAINT "vendor_payments_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "vendors"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -221,11 +215,11 @@ ALTER TABLE "expenses" ADD CONSTRAINT "expenses_amount_check" CHECK ("amount" > 
 ALTER TABLE "withdrawals" ADD CONSTRAINT "withdrawals_amount_check" CHECK ("amount" > 0);
 ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_change_check" CHECK ("change" <> 0);
 
--- CreateIndex: fuzzy product-name search (PRD FR-2.3) with pg_trgm. Supabase keeps extensions in
--- the "extensions" schema; created here when missing so this runs on plain Postgres too.
+-- CreateExtension: pg_trgm for fuzzy product-name search (PRD FR-2.3) with similarity(). No index:
+-- at ~3,000 products a scan takes milliseconds. Supabase keeps extensions in the "extensions"
+-- schema; created here when missing so this runs on plain Postgres too.
 CREATE SCHEMA IF NOT EXISTS "extensions";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm" WITH SCHEMA "extensions";
-CREATE INDEX "products_name_trgm_idx" ON "products" USING GIN ("name" extensions.gin_trgm_ops);
 
 -- EnableRowLevelSecurity on the new tables (see the init migration for why).
 ALTER TABLE "product_categories" ENABLE ROW LEVEL SECURITY;
