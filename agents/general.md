@@ -45,6 +45,7 @@ components/              UI components, one folder per feature. No backend impor
   ui/                    shadcn/ui primitives (added with `npx shadcn add`; edit freely)
   scanner/               Barcode scanner hook (keyboard-wedge) and status badge
 lib/utils.ts             `cn()` class-name helper (used by shadcn)
+public/brand/            Habib Dukan and Habib University logos (receipt header, PRD FR-4.7)
 hooks/                   Client hooks
 server/
   services/              Business logic        *.service.ts

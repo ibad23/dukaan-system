@@ -30,6 +30,16 @@ enum PaymentMethod {
   @@map("payment_method")
 }
 
+/// Why a product's quantity changed (PRD FR-5.2).
+enum StockMovementType {
+  sale
+  restock
+  void
+  adjustment
+
+  @@map("stock_movement_type")
+}
+
 model User {
   id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userName  String    @map("user_name")
@@ -40,8 +50,13 @@ model User {
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  sales     Sale[]
-  purchases Purchase[]
+  sales           Sale[]
+  saleAdjustments SaleAdjustment[]
+  purchases       Purchase[]
+  vendorPayments  VendorPayment[]
+  stockMovements  StockMovement[]
+  expenses        Expense[]
+  withdrawals     Withdrawal[]
 
   @@unique([userName], map: "users_user_name_live_key", where: raw("deleted_at IS NULL"))
   @@map("users")
@@ -50,35 +65,68 @@ model User {
 model Product {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name              String
-  barcode           String
+  /// EAN-13: exactly 13 digits with a valid check digit (checked in code; digits-only CHECK in SQL).
+  /// Null when the product has no barcode; it can be added later (PRD FR-2.6).
+  barcode           String?
   quantity          Int       @default(0)
   wholesalePrice    Int       @map("wholesale_price")
   retailPrice       Int       @map("retail_price")
   lowStockThreshold Int       @map("low_stock_threshold")
   isActive          Boolean   @default(true) @map("is_active")
+  /// Optional: scanned products start uncategorised (PRD FR-2.7).
+  categoryId        String?   @map("category_id") @db.Uuid
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  saleItems     SaleItem[]
-  purchaseItems PurchaseItem[]
+  category       ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  saleItems      SaleItem[]
+  /// Deprecated with PurchaseItem; remove together.
+  purchaseItems  PurchaseItem[]
+  stockMovements StockMovement[]
 
   @@unique([barcode], map: "products_barcode_live_key", where: raw("deleted_at IS NULL"))
+  // Fuzzy name search (PRD FR-2.3) uses pg_trgm's similarity() with no index: at ~3,000 products a scan
+  // takes milliseconds. Add a GIN trigram index if it ever gets slow.
+  @@index([categoryId])
   @@map("products")
+}
+
+/// The Admin's list of product categories (PRD FR-2.7). A table, not an enum, so the Admin can add one
+/// from the product form. Seeded in its migration: Confectionery, Electronics, Stationery.
+model ProductCategory {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  products Product[]
+
+  @@unique([name], map: "product_categories_name_live_key", where: raw("deleted_at IS NULL"))
+  @@map("product_categories")
 }
 
 model Sale {
   id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Sequential, shown as #000123 on the receipt (PRD FR-4.8). Never reused; may skip after a failed save.
+  invoiceNumber Int           @unique @default(autoincrement()) @map("invoice_number")
   soldAt        DateTime      @default(now()) @map("sold_at") @db.Timestamptz(6)
   paymentMethod PaymentMethod @map("payment_method")
+  /// Current total, after voids and edits. Total at the time of sale = total − Σ adjustments.amount.
   total         Int
   userId        String        @map("user_id") @db.Uuid
+  /// Set when the whole sale is voided (PRD FR-4.6). Reason and who: the void's sale_adjustments row.
+  voidedAt      DateTime?     @map("voided_at") @db.Timestamptz(6)
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
-  user  User       @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items SaleItem[]
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  adjustments    SaleAdjustment[]
+  items          SaleItem[]
+  stockMovements StockMovement[]
 
   @@index([soldAt])
   @@map("sales")
@@ -89,7 +137,14 @@ model SaleItem {
   saleId    String    @map("sale_id") @db.Uuid
   productId String    @map("product_id") @db.Uuid
   quantity  Int
+  /// Retail price per unit at the time of sale.
   unitPrice Int       @map("unit_price")
+  /// Wholesale price per unit at the time of sale, so profit survives price changes (PRD rule 6).
+  unitCost  Int       @default(0) @map("unit_cost")
+  /// Rupees off this line's total (PRD FR-4.5). CHECK 0 ≤ discount ≤ quantity × unit_price in SQL.
+  discount  Int       @default(0)
+  /// Set when this line alone is voided (PRD FR-4.6). Reason and who: the void's sale_adjustments row.
+  voidedAt  DateTime? @map("voided_at") @db.Timestamptz(6)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
@@ -112,20 +167,29 @@ model Vendor {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   purchases Purchase[]
+  payments  VendorPayment[]
 
   @@map("vendors")
 }
 
+/// A vendor's bill: money owed, not stock (PRD 4.6). Stock comes in through restocks.
+/// A vendor's balance = Σ purchases.total − Σ vendor_payments.amount; never stored.
 model Purchase {
-  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  vendorId      String        @map("vendor_id") @db.Uuid
-  purchasedAt   DateTime      @default(now()) @map("purchased_at") @db.Timestamptz(6)
-  paymentMethod PaymentMethod @map("payment_method")
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vendorId      String         @map("vendor_id") @db.Uuid
+  /// The bill date.
+  purchasedAt   DateTime       @default(now()) @map("purchased_at") @db.Timestamptz(6)
+  /// The vendor's own bill number, when the bill has one.
+  invoiceNumber String?        @map("invoice_number")
+  /// Unused: payments are recorded in vendor_payments. Nullable until a later release drops it.
+  paymentMethod PaymentMethod? @map("payment_method")
+  /// Entered from the bill (no product lines to sum).
   total         Int
-  userId        String        @map("user_id") @db.Uuid
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  notes         String?
+  userId        String         @map("user_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
   vendor Vendor         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
   user   User           @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -136,6 +200,8 @@ model Purchase {
   @@map("purchases")
 }
 
+/// Deprecated: purchases no longer have product lines (feedback 20 Dec). Still read by the
+/// product quantity lock; drop once that reads stock_movements instead.
 model PurchaseItem {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   purchaseId String    @map("purchase_id") @db.Uuid
@@ -151,4 +217,126 @@ model PurchaseItem {
   @@index([purchaseId])
   @@index([productId])
   @@map("purchase_items")
+}
+
+/// Money paid to a vendor against its bills (PRD FR-6.3).
+model VendorPayment {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vendorId      String        @map("vendor_id") @db.Uuid
+  paidAt        DateTime      @default(now()) @map("paid_at") @db.Timestamptz(6)
+  amount        Int
+  paymentMethod PaymentMethod @map("payment_method")
+  notes         String?
+  userId        String        @map("user_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId])
+  @@index([paidAt])
+  @@map("vendor_payments")
+}
+
+/// Every change to a product's quantity (PRD FR-5.2). Restocks are added from the Product page.
+model StockMovement {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId String            @map("product_id") @db.Uuid
+  /// Signed: positive adds stock, negative removes it.
+  change    Int
+  type      StockMovementType
+  /// The sale this movement belongs to, for sale and void movements.
+  saleId    String?           @map("sale_id") @db.Uuid
+  note      String?
+  userId    String            @map("user_id") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?         @map("deleted_at") @db.Timestamptz(6)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sale    Sale?   @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([productId, createdAt])
+  @@index([saleId])
+  @@map("stock_movements")
+}
+
+/// The Admin's list of expense categories (PRD FR-7.2). Seeded in its migration: Lunch, Auto, Rent, Others.
+model ExpenseCategory {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  expenses Expense[]
+
+  @@unique([name], map: "expense_categories_name_live_key", where: raw("deleted_at IS NULL"))
+  @@map("expense_categories")
+}
+
+/// Money spent on running the shop, paid cash or online (PRD 4.7).
+model Expense {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  spentAt       DateTime      @default(now()) @map("spent_at") @db.Timestamptz(6)
+  categoryId    String        @map("category_id") @db.Uuid
+  amount        Int
+  paymentMethod PaymentMethod @map("payment_method")
+  note          String?
+  userId        String        @map("user_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  category ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([spentAt])
+  @@index([categoryId])
+  @@map("expenses")
+}
+
+/// Money the owner takes out of the till or account (PRD FR-8.4). Not an expense; lowers the balance only.
+model Withdrawal {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  withdrawnAt   DateTime      @default(now()) @map("withdrawn_at") @db.Timestamptz(6)
+  amount        Int
+  paymentMethod PaymentMethod @map("payment_method")
+  note          String?
+  userId        String        @map("user_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([withdrawnAt])
+  @@map("withdrawals")
+}
+
+/// One void or edit of a recorded sale (PRD FR-4.6, FR-4.9, FR-4.10): the sale's edit history, and the
+/// money it moves, counted on the day it happens. Stock changes go to stock_movements with the sale_id.
+model SaleAdjustment {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId        String        @map("sale_id") @db.Uuid
+  /// Signed rupees: positive is extra collected, negative is refunded.
+  amount        Int
+  /// How the refund or extra amount was paid; picked by the user.
+  paymentMethod PaymentMethod @map("payment_method")
+  reason        String
+  userId        String        @map("user_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
+  @@index([createdAt])
+  @@map("sale_adjustments")
 }
